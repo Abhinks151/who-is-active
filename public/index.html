@@ -1,0 +1,753 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Status Tracker</title>
+    <style>
+      :root {
+        --primary-color: #2563eb;      /* Blue - Primary actions */
+        --secondary-color: #64748b;    /* Slate - Secondary text/elements */
+        --tertiary-color: #f1f5f9;     /* Light slate - Backgrounds */
+        --success-color: #10b981;      /* Green for online status */
+        --error-color: #ef4444;        /* Red for errors */
+        --text-primary: #0f172a;       /* Dark slate for primary text */
+        --text-secondary: #475569;     /* Medium slate for secondary text */
+        --border-color: #e2e8f0;       /* Light border */
+        --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background: linear-gradient(135deg, var(--tertiary-color) 0%, #ffffff 100%);
+        min-height: 100vh;
+        color: var(--text-primary);
+        line-height: 1.6;
+        padding: 2rem 1rem;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 2rem;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+      }
+
+      .header p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+      }
+
+      .open-btn {
+        display: block;
+        margin: 0 auto 2rem;
+        padding: 0.75rem 2rem;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: var(--shadow);
+      }
+
+      .open-btn:hover:not(:disabled) {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .open-btn:disabled {
+        background: var(--secondary-color);
+        cursor: not-allowed;
+        opacity: 0.6;
+        transform: none;
+      }
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 1rem;
+        backdrop-filter: blur(4px);
+      }
+
+      .modal.hidden {
+        display: none;
+      }
+
+      .modal-content {
+        background: white;
+        padding: 2rem;
+        border-radius: 1rem;
+        box-shadow: var(--shadow-lg);
+        width: 100%;
+        max-width: 400px;
+        animation: modalSlideIn 0.2s ease;
+      }
+
+      @keyframes modalSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-1rem) scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .modal h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        color: var(--text-primary);
+      }
+
+      .form-group {
+        margin-bottom: 1rem;
+      }
+
+      .input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid var(--border-color);
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+
+      .button-group {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+      }
+
+      .btn {
+        flex: 1;
+        padding: 0.75rem;
+        border: none;
+        border-radius: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .btn-primary {
+        background: var(--primary-color);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #1d4ed8;
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--text-secondary);
+        border: 2px solid var(--border-color);
+      }
+
+      .btn-secondary:hover {
+        background: var(--tertiary-color);
+        border-color: var(--secondary-color);
+      }
+
+      .error {
+        color: var(--error-color);
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        font-weight: 500;
+      }
+
+      .user-list {
+        background: white;
+        border-radius: 1rem;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .list-header {
+        padding: 1.5rem;
+        background: var(--tertiary-color);
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .list-header h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      #messages {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      #messages:empty::after {
+        content: "No users online yet. Be the first to join!";
+        display: block;
+        text-align: center;
+        padding: 3rem 1.5rem;
+        color: var(--text-secondary);
+        font-style: italic;
+      }
+
+      #messages li {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        transition: background-color 0.2s ease;
+      }
+
+      #messages li:last-child {
+        border-bottom: none;
+      }
+
+      #messages li:hover {
+        background: var(--tertiary-color);
+      }
+
+      .status-indicator {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        margin-right: 0.75rem;
+        flex-shrink: 0;
+      }
+
+      .status-online {
+        background: var(--success-color);
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+      }
+
+      .status-offline {
+        background: var(--error-color);
+      }
+
+      .user-info {
+        flex: 1;
+      }
+
+      .username {
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.25rem;
+      }
+
+      .last-seen {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      @media (max-width: 640px) {
+        body {
+          padding: 1rem 0.5rem;
+        }
+
+        .header h1 {
+          font-size: 1.75rem;
+        }
+
+        .modal-content {
+          padding: 1.5rem;
+        }
+
+        .button-group {
+          flex-direction: column;
+        }
+
+        #messages li {
+          padding: 0.75rem 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>User Status Tracker</h1>
+        <p>See who's online and when they were last active</p>
+      </div>
+
+      <button id="openBtn" class="open-btn">Enter name</button>
+
+      <div class="user-list">
+        <div class="list-header">
+          <h3>Active Users</h3>
+        </div>
+        <ul id="messages"></ul>
+      </div>
+    </div>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-content">
+        <h2 id="modalTitle">Enter Your Username</h2>
+        <form id="form">
+          <div class="form-group">
+            <input
+              id="input"
+              class="input"
+              autocomplete="off"
+              placeholder="Enter your username"
+              maxlength="20"
+            />
+            <p id="error" class="error"></p>
+          </div>
+          <div class="button-group">
+            <button type="submit" class="btn btn-primary">Submit</button>
+            <button type="button" class="btn btn-secondary" id="closeBtn">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const messages = document.getElementById("messages");
+      const openBtn = document.getElementById("openBtn");
+      const modal = document.getElementById("modal");
+      const closeBtn = document.getElementById("closeBtn");
+      const error = document.getElementById("error");
+
+      openBtn.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+        input.focus();
+      });
+
+      closeBtn.addEventListener("click", closeModal);
+      
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      function closeModal() {
+        modal.classList.add("hidden");
+        error.textContent = "";
+        input.value = "";
+      }
+
+      function getExactDateDifference(startDate, endDate) {
+        let start = new Date(startDate);
+        let end = new Date(endDate);
+
+        let years = end.getFullYear() - start.getFullYear();
+        let months = end.getMonth() - start.getMonth();
+        let days = end.getDate() - start.getDate();
+        let hours = end.getHours() - start.getHours();
+        let minutes = end.getMinutes() - start.getMinutes();
+        let seconds = end.getSeconds() - start.getSeconds();
+
+        if (seconds < 0) {
+          seconds += 60;
+          minutes--;
+        }
+        if (minutes < 0) {
+          minutes += 60;
+          hours--;
+        }
+        if (hours < 0) {
+          hours += 24;
+          days--;
+        }
+        if (days < 0) {
+          const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
+          days += prevMonth.getDate();
+          months--;
+        }
+        if (months < 0) {
+          months += 12;
+          years--;
+        }
+
+        const date = { years, months, days, hours, minutes, seconds };
+        if (date.years) {
+          return `${date.years} year${date.years > 1 ? 's' : ''} ago`;
+        } else if (date.months) {
+          return `${date.months} month${date.months > 1 ? 's' : ''} ago`;
+        } else if (date.days) {
+          return `${date.days} day${date.days > 1 ? 's' : ''} ago`;
+        } else if (date.hours) {
+          return `${date.hours} hour${date.hours > 1 ? 's' : ''} ago`;
+        } else if (date.minutes) {
+          return `${date.minutes} minute${date.minutes > 1 ? 's' : ''} ago`;
+        } else {
+          return `just now`;
+        }
+      }
+
+      function validateUsername(username) {
+        const trimmed = username.trim();
+        
+        if (!trimmed) {
+          return "Username cannot be empty";
+        }
+        if (trimmed.length < 3) {
+          return "Username must be at least 3 characters long";
+        }
+        if (trimmed.length > 20) {
+          return "Username must be at most 20 characters long";
+        }
+        if (!trimmed.match(/^[a-zA-Z0-9_-]+$/)) {
+          return "Username can only contain letters, numbers, hyphens, and underscores";
+        }
+        return null;
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const username = input.value;
+        const validationError = validateUsername(username);
+        
+        if (validationError) {
+          error.textContent = validationError;
+          return;
+        }
+
+        socket.emit("newUserName", username.trim());
+        input.value = "";
+        error.textContent = "";
+        
+        openBtn.disabled = true;
+        openBtn.textContent = "Connected";
+        modal.classList.add("hidden");
+      });
+
+      socket.on("message", (msg) => {
+        console.log("Full rendering");
+        messages.innerHTML = "";
+        msg.forEach((item) => {
+          const li = document.createElement("li");
+          li.id = item.name;
+          
+          const statusIndicator = document.createElement("div");
+          statusIndicator.className = `status-indicator ${item.isActive ? 'status-online' : 'status-offline'}`;
+          
+          const userInfo = document.createElement("div");
+          userInfo.className = "user-info";
+          
+          const username = document.createElement("div");
+          username.className = "username";
+          username.textContent = item.name;
+          
+          const lastSeen = document.createElement("div");
+          lastSeen.className = "last-seen";
+          lastSeen.textContent = item.isActive 
+            ? "Online now" 
+            : `Last seen ${getExactDateDifference(item.lastSeen, new Date())}`;
+          
+          userInfo.appendChild(username);
+          userInfo.appendChild(lastSeen);
+          li.appendChild(statusIndicator);
+          li.appendChild(userInfo);
+          messages.appendChild(li);
+        });
+      });
+
+      socket.on("updation", (msg) => {
+        console.log("Updation rendering");
+        const li = document.getElementById(msg.name);
+        if (li) {
+          const statusIndicator = li.querySelector(".status-indicator");
+          const lastSeen = li.querySelector(".last-seen");
+          
+          statusIndicator.className = `status-indicator ${msg.isActive ? 'status-online' : 'status-offline'}`;
+          lastSeen.textContent = msg.isActive 
+            ? "Online now" 
+            : `Last seen ${getExactDateDifference(msg.lastSeen, new Date())}`;
+        } else {
+          const li = document.createElement("li");
+          li.id = msg.name;
+          
+          const statusIndicator = document.createElement("div");
+          statusIndicator.className = `status-indicator ${msg.isActive ? 'status-online' : 'status-offline'}`;
+          
+          const userInfo = document.createElement("div");
+          userInfo.className = "user-info";
+          
+          const username = document.createElement("div");
+          username.className = "username";
+          username.textContent = msg.name;
+          
+          const lastSeen = document.createElement("div");
+          lastSeen.className = "last-seen";
+          lastSeen.textContent = msg.isActive 
+            ? "Online now" 
+            : `Last seen ${getExactDateDifference(msg.lastSeen, new Date())}`;
+          
+          userInfo.appendChild(username);
+          userInfo.appendChild(lastSeen);
+          li.appendChild(statusIndicator);
+          li.appendChild(userInfo);
+          messages.appendChild(li);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+          closeModal();
+        }
+      });
+    </script>
+  </body>
+</html>
+<!-- 
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>When was actice</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        font-size: 24px;
+        background-color: #f0f0f0;
+      }
+
+      #messages {
+        list-style-type: none;
+        padding: 0;
+        width: 100%;
+      }
+
+      #messages li {
+        background-color: #dddddd;
+        padding: 10px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+      }
+      .hidden {
+        display: none;
+      }
+      .modal-content {
+        background: white;
+        padding: 30px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        min-width: 200px;
+      }
+      .active {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      .openBtn {
+        padding: 10px;
+        border-radius: 8px;
+        background-color: rgb(152, 97, 189);
+        color: white;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      .input {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-right: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="openBtn" class="openBtn">Enter Username</button>
+    <div
+      id="modal"
+      class="hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+    >
+      <div class="modal-content">
+        <h2 id="modalTitle">Enter Username</h2>
+        <form id="form">
+          <input
+            id="input"
+            class="input"
+            autocomplete="off"
+            placeholder="Enter Name"
+          />
+          <button class="openBtn">Add</button>
+          <p id="error"></p>
+        </form>
+        <button class="openBtn" id="closeBtn">Close</button>
+      </div>
+    </div>
+
+
+    <ul id="messages"></ul>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+      const socket = io();
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const messages = document.getElementById("messages");
+      const openBtn = document.getElementById("openBtn");
+      const modal = document.getElementById("modal");
+      const closeBtn = document.getElementById("closeBtn");
+      const error = document.getElementById("error");
+
+      openBtn.addEventListener("click", () => {
+        modal.classList.remove("hidden"); // remove display:none
+        modal.classList.add("active"); // add overlay styles
+      });
+
+      closeBtn.addEventListener("click", () => {
+        modal.classList.add("hidden"); // hide modal
+        modal.classList.remove("active"); // remove overlay styles
+      });
+
+      function getExactDateDifference(startDate, endDate) {
+        let start = new Date(startDate);
+        let end = new Date(endDate);
+
+        let years = end.getFullYear() - start.getFullYear();
+        let months = end.getMonth() - start.getMonth();
+        let days = end.getDate() - start.getDate();
+        let hours = end.getHours() - start.getHours();
+        let minutes = end.getMinutes() - start.getMinutes();
+        let seconds = end.getSeconds() - start.getSeconds();
+
+        if (seconds < 0) {
+          seconds += 60;
+          minutes--;
+        }
+        if (minutes < 0) {
+          minutes += 60;
+          hours--;
+        }
+        if (hours < 0) {
+          hours += 24;
+          days--;
+        }
+        if (days < 0) {
+          const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
+          days += prevMonth.getDate();
+          months--;
+        }
+        if (months < 0) {
+          months += 12;
+          years--;
+        }
+
+        const date = { years, months, days, hours, minutes, seconds };
+        if (date.years) {
+          return `last seen  ${date.years} years ago`;
+        } else if (date.months) {
+          return `last seen  ${date.months} month ago`;
+        } else if (date.days) {
+          return `last seen  ${date.days} days ago`;
+        } else if (date.hours) {
+          return `last seen  ${date.hours} hours ago`;
+        } else if (date.minutes) {
+          return `last seen  ${date.minutes} minutes ago`;
+        } else if (date.seconds) {
+          return `last seen  ${date.seconds} second ago`;
+        } else {
+          return `last seen  ${date.seconds} second ago`;
+        }
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (input.value) {
+          val = input.value.trim();
+          if (val.length < 3) {
+            error.textContent = "Username must be at least 3 characters long";
+            return;
+          } else if (input.value.length > 20) {
+            error.textContent = "Username must be at most 20 characters long";
+            return;
+          } else if (!input.value.match(/^[a-zA-Z]+$/)) {
+            error.textContent = "Username can only contain letters";
+            return;
+          } else {
+            socket.emit("newUserName", input.value);
+            input.value = "";
+          }
+          openBtn.setAttribute("disabled", "disabled");
+          openBtn.style.cursor = "not-allowed";
+          openBtn.style.opacity = "0.5";
+          modal.classList.add("hidden");
+          modal.classList.remove("active");
+        }else{
+          error.textContent = "Username cannot be empty";
+        }
+      });
+
+      socket.on("message", (msg) => {
+        document.getElementById("messages").innerHTML = "";
+        console.log("Full rendering");
+        msg.forEach((item) => {
+          const li = document.createElement("li");
+          li.id = item.name;
+          li.textContent = `${item.name} ${
+            item.isActive
+              ? "is online"
+              : "was " + getExactDateDifference(item.lastSeen, new Date())
+          }`;
+          messages.appendChild(li);
+        });
+      });
+
+      socket.on("updation", (msg) => {
+        const li = document.getElementById(msg.name);
+        if (li) {
+          console.log("Updation rendering");
+          li.innerText = `${msg.name} ${
+            msg.isActive
+              ? "is online"
+              : "was " + getExactDateDifference(msg.lastSeen, new Date())
+          }`;
+        } else {
+          const li = document.createElement("li");
+          li.id = msg.name;
+          li.textContent = `${msg.name} ${
+            msg.isActive
+              ? "is online"
+              : "was " + getExactDateDifference(msg.lastSeen, new Date())
+          }`;
+          messages.appendChild(li);
+        }
+      });
+    </script>
+  </body>
+</html> -->

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <style>
+      .hidden {
+        display: none;
+      }
+      .modal-content {
+        background: white;
+        padding: 16px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        min-width: 200px;
+      }
+      .active {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      .openBtn {
+        padding: 10px;
+        border-radius: 8px;
+        background-color: rgb(152, 97, 189);
+        color: white;
+        font-family: Verdana, Geneva, Tahoma, sans-serif;
+        font-weight: 900;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Button to open modal -->
+    <button id="openBtn" class="openBtn">Open modal</button>
+
+    <!-- Modal (hidden by default) -->
+    <div id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-content">
+        <h2 id="modalTitle">Simple Modal</h2>
+        <p>This is a tiny modal.</p>
+        <button id="closeBtn">Close</button>
+      </div>
+    </div>
+
+    <script>
+      const openBtn = document.getElementById("openBtn");
+      const modal = document.getElementById("modal");
+      const closeBtn = document.getElementById("closeBtn");
+
+      openBtn.addEventListener("click", () => {
+        modal.classList.remove("hidden"); 
+        modal.classList.add("active"); 
+      });
+
+      closeBtn.addEventListener("click", () => {
+        modal.classList.add("hidden");   
+        modal.classList.remove("active"); 
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+          modal.classList.add("hidden");   
+          modal.classList.remove("active"); 
+        }
+      })
+    </script>
+  </body>
+</html>
